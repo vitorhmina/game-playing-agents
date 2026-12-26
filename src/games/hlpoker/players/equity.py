@@ -47,7 +47,7 @@ class EquityHLPokerPlayer(HLPokerPlayer):
     Against a tight opponent a raise means strength, so it needs more equity to continue.
     """
 
-    RAISE_EQUITY = 0.65
+    RAISE_EQUITY = 0.55
 
     def __init__(self, name, samples=400):
         super().__init__(name)
