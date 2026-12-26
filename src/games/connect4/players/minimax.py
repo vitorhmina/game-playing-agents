@@ -1,88 +1,129 @@
+import time
+
 from games.connect4.action import Connect4Action
-from games.connect4.result import Connect4Result
+from games.connect4.bitboard import Bitboard
 from games.connect4.player import Connect4Player
 from games.connect4.state import Connect4State
 from games.state import State
-from math import inf
-import random
+
+WIN_SCORE = 1_000_000
+
+
+class SearchTimeout(Exception):
+    pass
+
 
 class MinimaxConnect4Player(Connect4Player):
-    def __init__(self, name, depth=4):
+    """
+    Negamax with alpha-beta pruning on bitboards. It deepens one ply at a time until the time
+    budget runs out and plays the best move of the last depth it finished. A transposition
+    table keeps the best move found for each position, which is tried first on the next pass
+    and makes the pruning much more effective.
+    """
+
+    def __init__(self, name, time_budget=0.5, max_depth=42):
         super().__init__(name)
-        self.max_depth = depth
+        self.time_budget = time_budget
+        self.max_depth = max_depth
+        self.board = None
+        self.table = {}
+        self.deadline = 0
+        self.nodes = 0
 
     def get_action(self, state: Connect4State):
-        _, action = self.minimax(state, self.max_depth, -inf, inf, True)
-        return action
+        if self.board is None or self.board.rows != state.get_num_rows():
+            self.board = Bitboard(state.get_num_rows(), state.get_num_cols())
+        board = self.board
+        position, mask = board.from_state(state)
+        moves = board.moves(mask)
 
-    def minimax(self, state: Connect4State, depth, alpha, beta, maximizing_player):
-        if depth == 0 or state.is_finished():
-            return self.evaluate_state(state), None
+        # an immediate win needs no search
+        for col in moves:
+            if board.wins_with(position, mask, col):
+                return Connect4Action(col)
 
-        if maximizing_player:
-            max_eval = -inf
-            best_action = None
-            for action in state.get_possible_actions():
-                cloned_state = state.clone()
-                cloned_state.update(action)
-                eval_child, _ = self.minimax(cloned_state, depth - 1, alpha, beta, False)
-                if eval_child > max_eval:
-                    max_eval = eval_child
-                    best_action = action
-                alpha = max(alpha, eval_child)
-                if beta <= alpha:
-                    break
-            return max_eval, best_action
+        self.deadline = time.perf_counter() + self.time_budget
+        self.table.clear()
+        best = moves[0]
+        empty = board.rows * board.cols - mask.bit_count()
+        for depth in range(1, min(self.max_depth, empty) + 1):
+            try:
+                score, col = self.root(position, mask, depth)
+            except SearchTimeout:
+                break
+            best = col
+            # a forced result was found, searching deeper won't change the move
+            if abs(score) >= WIN_SCORE - 42:
+                break
+        return Connect4Action(best)
+
+    def root(self, position, mask, depth):
+        board = self.board
+        alpha, beta = -WIN_SCORE - 1, WIN_SCORE + 1
+        best_col, best_score = None, -WIN_SCORE - 1
+        for col in self.ordered_moves(position, mask):
+            p, m = board.play(position, mask, col)
+            score = -self.negamax(p, m, depth - 1, -beta, -alpha, 1)
+            if score > best_score:
+                best_score, best_col = score, col
+            alpha = max(alpha, score)
+        self.table[(position, mask)] = (depth, best_score, 0, best_col)
+        return best_score, best_col
+
+    def negamax(self, position, mask, depth, alpha, beta, ply):
+        self.nodes += 1
+        if self.nodes & 1023 == 0 and time.perf_counter() > self.deadline:
+            raise SearchTimeout()
+
+        board = self.board
+        # the opponent just moved, so check whether that move won
+        if board.is_win(position ^ mask):
+            # winning sooner (or losing later) is better, hence the ply
+            return -(WIN_SCORE - ply)
+        if board.is_full(mask):
+            return 0
+        if depth == 0:
+            return board.evaluate(position, mask)
+
+        key = (position, mask)
+        entry = self.table.get(key)
+        if entry is not None and entry[0] >= depth:
+            _, value, flag, _ = entry
+            if flag == 0:
+                return value
+            if flag < 0 and value <= alpha:
+                return value
+            if flag > 0 and value >= beta:
+                return value
+
+        original_alpha = alpha
+        best_score, best_col = -WIN_SCORE - 1, None
+        for col in self.ordered_moves(position, mask):
+            p, m = board.play(position, mask, col)
+            score = -self.negamax(p, m, depth - 1, -beta, -alpha, ply + 1)
+            if score > best_score:
+                best_score, best_col = score, col
+            alpha = max(alpha, score)
+            if alpha >= beta:
+                break
+
+        # flag: -1 upper bound, 0 exact, 1 lower bound
+        if best_score <= original_alpha:
+            flag = -1
+        elif best_score >= beta:
+            flag = 1
         else:
-            min_eval = inf
-            best_action = None
-            for action in state.get_possible_actions():
-                cloned_state = state.clone()
-                cloned_state.update(action)
-                eval_child, _ = self.minimax(cloned_state, depth - 1, alpha, beta, True)
-                if eval_child < min_eval:
-                    min_eval = eval_child
-                    best_action = action
-                beta = min(beta, eval_child)
-                if beta <= alpha:
-                    break
-            return min_eval, best_action
+            flag = 0
+        self.table[key] = (depth, best_score, flag, best_col)
+        return best_score
 
-    def evaluate_state(self, state: Connect4State):
-        if state.is_finished():
-            result = state.get_result(self.get_current_pos())
-            if result == Connect4Result.WIN.value:
-                return 1000
-            elif result == Connect4Result.LOSE.value:
-                return -1000
-            else:
-                return 0
-        score = 0
-        grid = state.get_grid()
-        num_rows = state.get_num_rows()
-        num_cols = state.get_num_cols()
-        player = self.get_current_pos()
-
-        for row in range(num_rows):
-            for col in range(num_cols):
-                if grid[row][col] == player:
-                    # Check vertical
-                    if row <= num_rows - 4:
-                        if grid[row + 1][col] == player and grid[row + 2][col] == player and grid[row + 3][col] == player:
-                            score += 100
-                    # Check horizontal
-                    if col <= num_cols - 4:
-                        if grid[row][col + 1] == player and grid[row][col + 2] == player and grid[row][col + 3] == player:
-                            score += 100
-                    # Check diagonal (bottom-left to top-right)
-                    if row <= num_rows - 4 and col >= 3:
-                        if grid[row + 1][col - 1] == player and grid[row + 2][col - 2] == player and grid[row + 3][col - 3] == player:
-                            score += 100
-                    # Check diagonal (top-left to bottom-right)
-                    if row <= num_rows - 4 and col <= num_cols - 4:
-                        if grid[row + 1][col + 1] == player and grid[row + 2][col + 2] == player and grid[row + 3][col + 3] == player:
-                            score += 100
-        return score
+    def ordered_moves(self, position, mask):
+        moves = self.board.moves(mask)
+        entry = self.table.get((position, mask))
+        if entry is not None and entry[3] in moves:
+            moves.remove(entry[3])
+            moves.insert(0, entry[3])
+        return moves
 
     def event_action(self, pos: int, action, new_state: State):
         pass
