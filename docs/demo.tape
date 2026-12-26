@@ -1,7 +1,6 @@
 # Terminal recording for the README, made with VHS (https://github.com/charmbracelet/vhs).
 # From the repo root: docker run --rm -v "$PWD:/vhs" <vhs image with python and requirements.txt> docs/demo.tape
 Output docs/demo.gif
-Output docs/demo.mp4
 
 Set Shell bash
 Set FontSize 15
