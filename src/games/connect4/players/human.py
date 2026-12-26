@@ -22,7 +22,8 @@ class HumanConnect4Player(Connect4Player):
         while True:
             try:
                 [prompt_color, char] = self.get_color()
-                return Connect4Action(int(input(colored(f"{self.get_name()} ({char}) > please choose a column: ", prompt_color))))
+                prompt = colored(f"{self.get_name()} ({char}) > please choose a column: ", prompt_color)
+                return Connect4Action(int(input(prompt)))
             except ValueError:
                 continue
 

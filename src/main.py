@@ -58,13 +58,13 @@ def run_tournament(simulator_type, players, num_iterations, seat_permutation, mo
     if jobs > 1:
         with ProcessPoolExecutor(jobs) as pool:
             futures = [pool.submit(play_pairing, simulator_type, p1, p2, num_iterations, seat_permutation,
-                                   move_time, None, s, False) for (p1, p2), s in zip(pairings, seeds)]
+                                   move_time, None, s, False) for (p1, p2), s in zip(pairings, seeds, strict=True)]
             outcomes = [f.result() for f in tqdm(futures, desc="pairings", leave=False)]
     else:
         outcomes = [play_pairing(simulator_type, p1, p2, num_iterations, seat_permutation, move_time, watch, s)
-                    for (p1, p2), s in zip(pairings, seeds)]
+                    for (p1, p2), s in zip(pairings, seeds, strict=True)]
 
-    for (player1, player2), (results, move_stats) in zip(pairings, outcomes):
+    for (player1, player2), (results, move_stats) in zip(pairings, outcomes, strict=True):
         a, b = player1.get_name(), player2.get_name()
 
         for name, other in ((a, b), (b, a)):
@@ -145,8 +145,8 @@ def print_leaderboard(standings):
     ranked = sorted(standings.items(), key=lambda item: item[1]['score'], reverse=True)
     for position, (name, row) in enumerate(ranked, start=1):
         ms = 1000 * row['time'] / row['moves'] if row['moves'] else 0
-        print(f"{position:>2}  {name:<16}{row['elo']:>6.0f}{row['score']:>10.1f}{row['wins']:>7}{row['draws']:>7}{row['losses']:>7}"
-              f"{ms:>10.2f}{row['replaced']:>10}")
+        print(f"{position:>2}  {name:<16}{row['elo']:>6.0f}{row['score']:>10.1f}"
+              f"{row['wins']:>7}{row['draws']:>7}{row['losses']:>7}{ms:>10.2f}{row['replaced']:>10}")
     print()
 
 

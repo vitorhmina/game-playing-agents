@@ -1,13 +1,13 @@
+from games.game_simulator import GameSimulator
 from games.minesweeper.action import MinesweeperAction
 from games.minesweeper.player import MinesweeperPlayer
 from games.minesweeper.state import MinesweeperState
-from games.game_simulator import GameSimulator
 
 
 class MinesweeperSimulator(GameSimulator):
 
     def __init__(self, players, num_rows: int = 7, num_cols: int = 7):
-        super(MinesweeperSimulator, self).__init__(players)
+        super().__init__(players)
         """
         the number of rows and cols from the Minesweeper grid
         """

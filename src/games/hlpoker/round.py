@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class Round(Enum):
     Preflop = 0
     Flop = 1

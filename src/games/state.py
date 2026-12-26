@@ -40,7 +40,7 @@ class State(ABC):
     def is_finished(self) -> bool:
         pass
 
-    """ 
+    """
     Returns the id of the current acting player, between [0, num_players[
     """
     @abstractmethod
@@ -48,7 +48,7 @@ class State(ABC):
         pass
 
     """
-    Applies an action to a state, symbolizing a play 
+    Applies an action to a state, symbolizing a play
     :param action: the action to be performed (by the current acting player)
     :returns: True if the action ends up being performed
     """
@@ -61,6 +61,7 @@ class State(ABC):
     """
     copies the current game state
     """
+    @abstractmethod
     def clone(self):
         pass
 

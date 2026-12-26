@@ -1,7 +1,8 @@
+from phevaluator.evaluator import evaluate_cards
+
 from games.hlpoker.action import HLPokerAction
 from games.hlpoker.round import Round
 from games.state import State
-from phevaluator.evaluator import evaluate_cards
 
 
 class HLPokerState(State):
