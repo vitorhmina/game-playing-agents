@@ -20,11 +20,10 @@ class HumanConnect4Player(Connect4Player):
     def get_action(self, state: Connect4State):
         state.display()
         while True:
-            # noinspection PyBroadException
             try:
                 [prompt_color, char] = self.get_color()
                 return Connect4Action(int(input(colored(f"{self.get_name()} ({char}) > please choose a column: ", prompt_color))))
-            except Exception:
+            except ValueError:
                 continue
 
     def event_action(self, pos: int, action, new_state: Connect4State):
