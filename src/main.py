@@ -8,12 +8,14 @@ from tqdm import tqdm
 from constants import AVAILABLE_GAME_TYPES, AVAILABLE_PLAYER_TYPES
 
 
-def play_match(simulator_type, player1, player2, num_iterations, seat_permutation, move_time):
+def play_match(simulator_type, player1, player2, num_iterations, seat_permutation, move_time, watch=None):
     simulator = simulator_type([player1, player2])
     simulator.set_move_time_limit(move_time)
+    simulator.set_watch(watch)
 
     desc = f"{player1.get_name()} vs {player2.get_name()}"
-    for _ in tqdm(range(num_iterations), desc=desc, leave=False):
+    # the progress bar would draw over the board when watching
+    for _ in tqdm(range(num_iterations), desc=desc, leave=False, disable=watch is not None):
         simulator.run_simulation()
         if seat_permutation:
             # play the same matchup again with the seats swapped, so nobody keeps the first move
@@ -24,7 +26,7 @@ def play_match(simulator_type, player1, player2, num_iterations, seat_permutatio
     return simulator
 
 
-def run_tournament(simulator_type, players, num_iterations, seat_permutation, move_time):
+def run_tournament(simulator_type, players, num_iterations, seat_permutation, move_time, watch=None):
     names = [p.get_name() for p in players]
     standings = {name: {'score': 0, 'wins': 0, 'draws': 0, 'losses': 0, 'games': 0,
                         'time': 0.0, 'moves': 0, 'replaced': 0} for name in names}
@@ -33,7 +35,7 @@ def run_tournament(simulator_type, players, num_iterations, seat_permutation, mo
 
     # every player meets every other player once; a draw is a valid outcome, so nothing is replayed
     for player1, player2 in itertools.combinations(players, 2):
-        simulator = play_match(simulator_type, player1, player2, num_iterations, seat_permutation, move_time)
+        simulator = play_match(simulator_type, player1, player2, num_iterations, seat_permutation, move_time, watch)
         results = simulator.get_results()
         a, b = player1.get_name(), player2.get_name()
 
@@ -107,6 +109,8 @@ def main():
                         help='Seed for the random number generator, to make boards and deals repeatable.')
     parser.add_argument('--move-time', type=float,
                         help='Seconds a player may take per move; slower moves are replaced by a random legal move.')
+    parser.add_argument('--watch', type=float, nargs='?', const=0.3, metavar='SECONDS',
+                        help='Show the board after every move, pausing this long (0.3 s if no value is given).')
     parser.add_argument('--list-players', action='store_true',
                         help='List the player classes available for the game and exit.')
     args = parser.parse_args()
@@ -136,7 +140,7 @@ def main():
         players.append(player_class(name))
 
     run_tournament(AVAILABLE_GAME_TYPES[args.game], players, args.num_iterations,
-                   args.seat_permutation, args.move_time)
+                   args.seat_permutation, args.move_time, args.watch)
 
 
 if __name__ == '__main__':
