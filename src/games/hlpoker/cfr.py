@@ -20,6 +20,7 @@ import gzip
 import json
 import random
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from phevaluator.evaluator import evaluate_cards
@@ -286,9 +287,73 @@ def save_strategy(abstraction, tree, trainer, path=STRATEGY_FILE):
         json.dump(data, f, separators=(",", ":"))
 
 
+# each worker process builds its own tree once, then gets the current tables every round
+_worker = {}
+
+
+def _init_worker(abstraction_json):
+    _worker["tree"] = BettingTree()
+    _worker["abstraction"] = Abstraction.from_json(abstraction_json)
+
+
+def _train_round(regrets, strategy_sum, iterations, seed):
+    """Runs some iterations from the given tables and returns only what changed."""
+    rng = random.Random(seed)
+    trainer = CFRTrainer(_worker["tree"], holdem_dealer(_worker["abstraction"], rng), rng)
+    trainer.regrets = {k: v[:] for k, v in regrets.items()}
+    trainer.strategy_sum = {k: v[:] for k, v in strategy_sum.items()}
+    trainer.train(iterations)
+
+    def changes(new, old):
+        out = {}
+        for key, values in new.items():
+            before = old.get(key)
+            diff = values if before is None else [a - b for a, b in zip(values, before)]
+            if any(diff):
+                out[key] = diff
+        return out
+
+    return changes(trainer.regrets, regrets), changes(trainer.strategy_sum, strategy_sum)
+
+
+def train_parallel(trainer, abstraction, iterations, workers, seed, on_round=None, round_size=10_000):
+    """
+    Splits training over several processes. In every round each worker starts from the same
+    tables, runs round_size iterations on its own deals and sends back its changes, which are
+    added together (regrets are clipped at zero again, as regret matching+ does). The workers
+    see each other's progress only between rounds, which slows convergence a little per
+    iteration but gives close to one more core's worth of iterations per worker.
+    """
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(abstraction.to_json(),)) as pool:
+        round_number = 0
+        while trainer.iterations < iterations:
+            per_worker = min(round_size, -(-(iterations - trainer.iterations) // workers))
+            jobs = [pool.submit(_train_round, trainer.regrets, trainer.strategy_sum, per_worker,
+                                seed * 1_000_003 + round_number * workers + w) for w in range(workers)]
+            for job in jobs:
+                regret_changes, strategy_changes = job.result()
+                for key, diff in regret_changes.items():
+                    row = trainer.regrets.setdefault(key, [0.0] * len(diff))
+                    for a, d in enumerate(diff):
+                        row[a] += d
+                for key, diff in strategy_changes.items():
+                    row = trainer.strategy_sum.setdefault(key, [0.0] * len(diff))
+                    for a, d in enumerate(diff):
+                        row[a] += d
+            for row in trainer.regrets.values():
+                for a in range(len(row)):
+                    row[a] = max(0.0, row[a])
+            trainer.iterations += per_worker * workers
+            round_number += 1
+            if on_round:
+                on_round()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train the CFR poker strategy.")
-    parser.add_argument("--iterations", type=int, default=200_000)
+    parser.add_argument("--iterations", type=int, default=1_000_000)
+    parser.add_argument("--workers", type=int, default=1,
+                        help="Processes to train with; 1 trains in this process.")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--out", type=Path, default=STRATEGY_FILE)
     args = parser.parse_args()
@@ -298,14 +363,25 @@ def main():
     print(f"betting tree: {tree.size()} nodes")
     print("computing the card abstraction...", flush=True)
     abstraction = Abstraction.compute(rng=rng)
-
     trainer = CFRTrainer(tree, holdem_dealer(abstraction, rng), rng)
-    # save every chunk so a long run can be stopped and still leave a usable strategy
-    chunk = max(1, min(args.iterations, 20_000))
-    while trainer.iterations < args.iterations:
-        trainer.train(min(chunk, args.iterations - trainer.iterations), report_every=5_000)
-        save_strategy(abstraction, tree, trainer, args.out)
-        print(f"saved after {trainer.iterations} iterations", flush=True)
+    start = time.perf_counter()
+
+    # save regularly so a long run can be stopped and still leave a usable strategy
+    last_save = [0]
+
+    def checkpoint():
+        if trainer.iterations - last_save[0] >= 20_000 or trainer.iterations >= args.iterations:
+            last_save[0] = trainer.iterations
+            save_strategy(abstraction, tree, trainer, args.out)
+            rate = trainer.iterations / (time.perf_counter() - start)
+            print(f"saved after {trainer.iterations} iterations ({rate:.0f} it/s)", flush=True)
+
+    if args.workers > 1:
+        train_parallel(trainer, abstraction, args.iterations, args.workers, args.seed, on_round=checkpoint)
+    else:
+        while trainer.iterations < args.iterations:
+            trainer.train(min(20_000, args.iterations - trainer.iterations))
+            checkpoint()
 
 
 if __name__ == "__main__":
