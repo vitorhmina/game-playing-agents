@@ -28,32 +28,45 @@ In this Minesweeper two players take turns uncovering cells on a 7×7 board with
 and whoever hits fewer mines wins. The poker is a simplified heads-up Limit Hold'em with
 one-chip bets in every round and at most four raises per round.
 
-CFR was trained for 1,000,000 iterations (about an hour on a desktop CPU) and checked on
-Kuhn poker, a small game whose solution is known: the trainer converges to the exact value
-of −1/18 per hand for the first player.
+CFR was trained for 1,000,000 iterations, about an hour and a half on one core; `--workers`
+trains in parallel and is about three times faster with 11 workers. The trainer is checked on
+Kuhn poker, a small game whose solution is known, and converges to its exact value of −1/18
+per hand for the first player.
 
 ## Results
 
-All with `--seed 1`, every game played twice with the seats swapped.
+All with `--seed 1` and every game played twice with the seats swapped. The Elo ratings are
+fitted to all the games of each tournament.
 
-**Connect 4**, 50 games per pairing. Head to head as wins–draws–losses for the row agent.
+**Connect 4**, 50 games per pairing, 0.5 s per move. Head to head as wins–draws–losses for
+the row agent.
 
-| Agent | vs Minimax | vs MCTS | vs Heuristic | vs Greedy | vs Random |
-| --- | --- | --- | --- | --- | --- |
-| **Minimax** | | 38–4–8 | 50–0–0 | 50–0–0 | 50–0–0 |
-| **MCTS** | 8–4–38 | | 43–0–7 | 50–0–0 | 50–0–0 |
-| Heuristic | 0–0–50 | 7–0–43 | | 50–0–0 | 50–0–0 |
+| Agent | Elo | vs Minimax | vs MCTS | vs Heuristic | vs Greedy | vs Random |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Minimax** | 2096 | | 35–1–14 | 50–0–0 | 50–0–0 | 50–0–0 |
+| **MCTS** | 1916 | 14–1–35 | | 41–2–7 | 50–0–0 | 50–0–0 |
+| Heuristic | 1610 | 0–0–50 | 7–2–41 | | 50–0–0 | 50–0–0 |
 
 **Minesweeper**, 2,000 games per pairing. Win rate of the row agent.
 
-| Agent | vs Probability | vs PlaySafe | vs Random |
-| --- | --- | --- | --- |
-| **Probability** | | 78% | 100% |
-| PlaySafe | 22% | | 100% |
+| Agent | Elo | vs Probability | vs PlaySafe | vs Random |
+| --- | --- | --- | --- | --- |
+| **Probability** | 2055 | | 77% | 100% |
+| PlaySafe | 1845 | 23% | | 100% |
 
 **Poker**, 2,000 hands per pairing. Average chips won per hand by the row agent.
 
-POKER_TABLE
+| Agent | vs CFR | vs Equity | vs Strength | vs Raise | vs Call | vs Fold | vs Random | Total chips |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **CFR** | | +0.06 | +0.21 | +0.18 | +0.25 | +0.58 | +0.79 | +4,166 |
+| **Equity** | −0.06 | | +0.24 | +1.81 | +0.61 | +0.75 | +1.06 | +8,831 |
+| Strength | −0.21 | −0.24 | | +0.38 | +0.34 | +0.75 | +0.63 | +3,292 |
+
+CFR is the only agent that comes out ahead against every opponent. Equity wins more chips in
+total because it adapts to the fixed strategies and exploits them, as it does against always
+raising; an equilibrium strategy like CFR's is built not to be exploited, not to exploit.
+Elo isn't shown for poker because it counts hands won, and always raising wins the most hands
+while losing chips to every real player.
 
 ## Running it
 
@@ -73,8 +86,9 @@ Or with Docker: `docker compose run --rm agents --game hlpoker --player CFR CFRH
 | `--seed` | Makes boards and card deals repeatable. |
 | `--move-time` | Seconds allowed per move; slower moves are replaced by a random legal one. |
 | `--watch` | Shows the board after every move. |
+| `--jobs` | Pairings to play at the same time, each in its own process. Results are the same as with one. |
 
-To train the CFR strategy again: `python -m games.hlpoker.cfr --iterations 1000000` from `src/`.
+To train the CFR strategy again: `python -m games.hlpoker.cfr --iterations 1000000 --workers 11` from `src/`.
 
 ## Repo structure
 
