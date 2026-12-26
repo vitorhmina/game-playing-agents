@@ -7,8 +7,8 @@ Python engine that runs round-robin tournaments between them.
 
 The engine started as the base code for the Artificial Intelligence course at IPVC, where I
 wrote the first versions of the agents. I later rewrote them, added CFR and Q-learning poker
-players and a genetic algorithm that tunes the Connect 4 evaluation, and fixed the engine so
-tournaments always finish and can be repeated with a seed.
+players, tried tuning the Connect 4 evaluation with a genetic algorithm, and fixed the engine
+so tournaments always finish and can be repeated with a seed.
 
 ## Agents
 
@@ -17,7 +17,6 @@ tournaments always finish and can be repeated with a seed.
 | Connect 4 | Minimax | Negamax with alpha-beta pruning on bitboards, a transposition table and iterative deepening, 0.5 s per move. |
 | | MCTS | Monte Carlo Tree Search (UCT) with playouts that take wins and block losses. |
 | | Heuristic | One move ahead: win, block, otherwise the best evaluation. |
-| | Tuned | Minimax with evaluation weights tuned by a genetic algorithm. |
 | Minesweeper | Probability | Exact probability of a mine in every hidden cell, from all the numbers on the board and the mines left, solved by backtracking. |
 | | PlaySafe | Looks at one number at a time. |
 | Poker | CFR | A strategy learned offline with Monte Carlo Counterfactual Regret Minimization on an abstracted game (hands grouped into equity buckets). |
@@ -45,8 +44,8 @@ generations, each scored on depth-5 games from 30 random openings against the de
 weights, with new openings every generation so the population can't memorise them. On 60
 openings it never saw, the best set scored 0.475 against the defaults, and in full 0.5 s games
 it lost 8–51–41 to the default Minimax. Weights tuned at a shallow fixed depth don't carry
-over to the deeper search, where the evaluation matters less, so the hand-picked weights stay
-the default.
+over to the deeper search, where the evaluation matters less, so Minimax keeps the hand-picked
+weights.
 
 ## Results
 
@@ -123,7 +122,7 @@ src/
   constants.py           registered games; players are found automatically
   games/
     game_simulator.py    game loop, seat swapping, move timing
-    connect4/            game state, bitboard, weight tuning, tuned weights in data/, players/
+    connect4/            game state, bitboard, weight tuning experiment, players/
     minesweeper/         game state and players/
     hlpoker/             game state, CFR and Q-learning trainers, trained data in data/, players/
 tests/                   pytest suite
