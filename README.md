@@ -1,68 +1,101 @@
-# Artificial Intelligence | Informatics Engineering [@IPVC/ESTG](https://www.ipvc.pt/estg/)  #
-Teachers: [Luís Teófilo](mailto:luisteofilo@estg.ipvc.pt) and [Jorge Ribeiro](mailto:jribeiro@estg.ipvc.pt) 
-___
-### Introduction ###
+# Game-playing agents
 
-The base code to create games and run agent competitions in Python, using a Docker environment
+Agents that play Connect 4, two-player Minesweeper and heads-up Limit Hold'em, and a small
+Python engine that runs round-robin tournaments between them.
 
-### How can I set up my environment? ###
+![Minimax playing MCTS at Connect 4, then a poker tournament](docs/demo.gif)
 
-* Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-* Build the Docker image by running the following command in the project's root folder:
+The engine started as the base code for the Artificial Intelligence course at IPVC, where I
+wrote the first versions of the agents. I later rewrote them, added a CFR poker player and
+fixed the engine so tournaments always finish and can be repeated with a seed.
+
+## Agents
+
+| Game | Agent | How it plays |
+| --- | --- | --- |
+| Connect 4 | Minimax | Negamax with alpha-beta pruning on bitboards, a transposition table and iterative deepening, 0.5 s per move. |
+| | MCTS | Monte Carlo Tree Search (UCT) with playouts that take wins and block losses. |
+| | Heuristic | One move ahead: win, block, otherwise the best evaluation. |
+| Minesweeper | Probability | Exact probability of a mine in every hidden cell, from all the numbers on the board and the mines left, solved by backtracking. |
+| | PlaySafe | Looks at one number at a time. |
+| Poker | CFR | A strategy learned offline with Monte Carlo Counterfactual Regret Minimization on an abstracted game (hands grouped into equity buckets). |
+| | Equity | Monte Carlo equity against random hands compared with the pot odds, adjusted for how often the opponent raises. |
+| | Strength | Rule-based, by hand category. |
+
+The other players (random, greedy, always call and so on) are the course's baselines.
+
+In this Minesweeper two players take turns uncovering cells on a 7×7 board with 11 mines,
+and whoever hits fewer mines wins. The poker is a simplified heads-up Limit Hold'em with
+one-chip bets in every round and at most four raises per round.
+
+CFR was trained for 1,000,000 iterations (about an hour on a desktop CPU) and checked on
+Kuhn poker, a small game whose solution is known: the trainer converges to the exact value
+of −1/18 per hand for the first player.
+
+## Results
+
+All with `--seed 1`, every game played twice with the seats swapped.
+
+**Connect 4**, 50 games per pairing. Head to head as wins–draws–losses for the row agent.
+
+| Agent | vs Minimax | vs MCTS | vs Heuristic | vs Greedy | vs Random |
+| --- | --- | --- | --- | --- | --- |
+| **Minimax** | | 38–4–8 | 50–0–0 | 50–0–0 | 50–0–0 |
+| **MCTS** | 8–4–38 | | 43–0–7 | 50–0–0 | 50–0–0 |
+| Heuristic | 0–0–50 | 7–0–43 | | 50–0–0 | 50–0–0 |
+
+**Minesweeper**, 2,000 games per pairing. Win rate of the row agent.
+
+| Agent | vs Probability | vs PlaySafe | vs Random |
+| --- | --- | --- | --- |
+| **Probability** | | 78% | 100% |
+| PlaySafe | 22% | | 100% |
+
+**Poker**, 2,000 hands per pairing. Average chips won per hand by the row agent.
+
+POKER_TABLE
+
+## Running it
+
 ```
-docker-compose build
+pip install -r requirements.txt
+cd src
+python main.py --game connect4 --watch --num-iterations 1 --player Minimax MinimaxConnect4Player --player MCTS MCTSConnect4Player
 ```
 
-### How can I create my own player? ###
+Or with Docker: `docker compose run --rm agents --game hlpoker --player CFR CFRHLPokerPlayer --player Equity EquityHLPokerPlayer`.
 
-You simply need to pick one of the available games (or create your own) and add your player class to the players folder 
-of that game. If the class inherits from the base player class for that game it will be automatically detected!
-Please check below how to include the player in a simulation.
+| Flag | Meaning |
+| --- | --- |
+| `--game` | `connect4`, `minesweeper` or `hlpoker` |
+| `--player NAME TYPE` | Adds a player; give it at least twice. `--list-players` shows the types. Use `HumanConnect4Player` to play yourself. |
+| `--num-iterations` | Games per pairing, 1000 by default, each played twice with the seats swapped. |
+| `--seed` | Makes boards and card deals repeatable. |
+| `--move-time` | Seconds allowed per move; slower moves are replaced by a random legal one. |
+| `--watch` | Shows the board after every move. |
 
-### How do I run a competition? ###
+To train the CFR strategy again: `python -m games.hlpoker.cfr --iterations 1000000` from `src/`.
 
-After building the Docker image, you can run a competition by running the following command
+## Repo structure
+
 ```
-docker compose run --rm ai-competition <flags>
+src/
+  main.py                tournament runner
+  constants.py           registered games; players are found automatically
+  games/
+    game_simulator.py    game loop, seat swapping, move timing
+    connect4/            game state, bitboard and players/
+    minesweeper/         game state and players/
+    hlpoker/             game state, CFR trainer, trained strategy in data/, players/
+tests/                   pytest suite
+docs/demo.tape           script that records the demo clip
 ```
 
-### Game Simulation Tool Documentation ###
- 
-This section provides details on how to use the flags. The tool supports several flags that allow users to configure the simulation.
+A new player is a class in a game's `players/` folder that extends the game's base player
+and implements `get_action(state)`; it can then be used by its class name.
 
-## Flags
+## Tests
 
-### --game
-- **Description**: Specifies the type of game to simulate.
-- **Usage**: `--game <GAME_TYPE>`
-- **Required**: Yes
-- **Example**: `--game hlpoker` or `--game connect4`
-
-### --seat-permutation
-- **Description**: Indicates if seats should be permuted during the simulation. This means that each iteration will have 2 games where players will take different seats in the table. 
-- **Usage**: `--seat-permutation`
-- **Required**: No (default is `True`)
-- **Example**: `--seat-permutation` (to enable) or `--no-seat-permutation` (to disable)
-
-### --num-iterations
-- **Description**: Sets the number of iterations for each game in the simulation.
-- **Usage**: `--num-iterations <NUMBER>`
-- **Required**: No (default is `10000`)
-- **Example**: `--num-iterations 10`
-
-### --player
-- **Description**: Adds a player to the simulation. Requires a name and a type. Must be specified at least twice.
-- **Usage**: `--player <NAME> <NAME_PLAYER_CLASS>`
-- **Required**: Yes (at least two players)
-- **Example**: `--player "Luís" HumanHLPokerPlayer --player "GPT" RandomHLPokerPlayer`
-- **Note**: The types of players available depend on the game. The types will be read directly from the players folder in the game.
-
-## Examples
-- Running a Limit Holdem Poker game against the random player  
-```
-docker compose run ai-competition --num-iterations 1 --game hlpoker --player "Luís" HumanHLPokerPlayer --player "Random" RandomHLPokerPlayer
-```
-- Running a Limit Holdem Poker tournament between all computer players
-```
-docker compose run ai-competition --game hlpoker --player "Random" RandomHLPokerPlayer --player "Call" AlwaysCallHLPokerPlayer --player "Raise" AlwaysRaiseHLPokerPlayer --player "Fold" AlwaysFoldHLPokerPlayer
-```
+`pip install -r requirements-dev.txt` and `pytest`. They cover the engine, check the search
+players take wins and block losses, solve known Minesweeper patterns, compare poker equities
+with known values and check CFR against Kuhn poker. They run on every push with GitHub Actions.
