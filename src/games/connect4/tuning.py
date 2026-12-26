@@ -75,10 +75,14 @@ def evolve(population=24, generations=20, openings=30, depth=5, workers=10, seed
     def random_genome():
         return tuple(round(rng.uniform(0, 20), 2) for _ in range(4))
 
+    def pick(ranked):
+        # tournament selection: the best of three random genomes
+        return max(rng.sample(ranked, 3))[1]
+
     def child(a, b):
         # each weight comes from a random mix of the parents, plus some noise
         weights = []
-        for x, y in zip(a, b):
+        for x, y in zip(a, b, strict=True):
             t = rng.random()
             weights.append(round(max(0.0, t * x + (1 - t) * y + rng.gauss(0, 1.0)), 2))
         return tuple(weights)
@@ -90,17 +94,13 @@ def evolve(population=24, generations=20, openings=30, depth=5, workers=10, seed
             # every genome of a generation plays the same openings, so their scores compare fairly
             train_openings = random_openings(openings, 4, rng)
             scores = list(pool.map(fitness, genomes, [train_openings] * len(genomes), [depth] * len(genomes)))
-            ranked = sorted(zip(scores, genomes), reverse=True)
+            ranked = sorted(zip(scores, genomes, strict=True), reverse=True)
             history.append((generation, ranked[0][0], sum(scores) / len(scores), ranked[0][1]))
             if report:
                 report(*history[-1])
 
-            def pick():
-                # tournament selection: the best of three random genomes
-                return max(rng.sample(ranked, 3))[1]
-
             elite = [g for _, g in ranked[:2]]
-            genomes = elite + [child(pick(), pick()) for _ in range(population - len(elite))]
+            genomes = elite + [child(pick(ranked), pick(ranked)) for _ in range(population - len(elite))]
 
         best = ranked[0][1]
         test_openings = random_openings(60, 4, random.Random(seed + 1000))
