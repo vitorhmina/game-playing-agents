@@ -6,3 +6,6 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# output of the weight tuning experiment
+src/games/connect4/data/
