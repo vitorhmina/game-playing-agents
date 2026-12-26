@@ -1,6 +1,7 @@
 import argparse
 import itertools
 import random
+import sys
 
 from tqdm import tqdm
 
@@ -90,6 +91,9 @@ def find_player_class(game, type_name):
 
 
 def main():
+    # the boards use symbols like ● that the default Windows console encoding can't print
+    sys.stdout.reconfigure(encoding='utf-8')
+
     parser = argparse.ArgumentParser(description='Run a round-robin tournament between game-playing agents.')
     parser.add_argument('--game', required=True, choices=AVAILABLE_GAME_TYPES.keys(),
                         help='Game to play.')
@@ -136,4 +140,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        # a human player closed the input or pressed Ctrl+C
+        print("\nStopped.")
