@@ -119,7 +119,8 @@ class HLPokerPlayer(Player, ABC):
         for action in state.get_sequence():
             print(f"{action}", end=" > ")
         print(
-            f"| round = {state.get_current_round()} | pot = ${state.get_pot()} | spent = ${state.get_spent(self.get_current_pos())}")
+            f"| round = {state.get_current_round()} | pot = ${state.get_pot()} "
+            f"| spent = ${state.get_spent(self.get_current_pos())}")
 
     def get_private_cards(self):
         return self.__private_cards
@@ -138,7 +139,7 @@ class HLPokerPlayer(Player, ABC):
 
     """
     this method should be implemented in the child class.
-    gets called at the start of a new game to indicate to the player 
+    gets called at the start of a new game to indicate to the player
     which private cards they will start with
     """
     @abstractmethod

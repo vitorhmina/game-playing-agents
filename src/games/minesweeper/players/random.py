@@ -1,6 +1,5 @@
-from random import randint, choice
+from random import choice
 
-from games.minesweeper.action import MinesweeperAction
 from games.minesweeper.player import MinesweeperPlayer
 from games.minesweeper.state import MinesweeperState
 from games.state import State

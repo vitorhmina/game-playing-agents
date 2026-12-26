@@ -53,7 +53,7 @@ def value_of(tree, strategy, node, cards):
         winner = (1 - folder) if kind == "fold" else (0 if cards[0] > cards[1] else 1)
         return s1 if winner == 0 else -s0
     probs = strategy[f"{cards[acting]}|{tree.history[node]}"]
-    return sum(p * value_of(tree, strategy, child, cards) for p, child in zip(probs, tree.children[node]))
+    return sum(p * value_of(tree, strategy, child, cards) for p, child in zip(probs, tree.children[node], strict=True))
 
 
 def test_cfr_solves_kuhn_poker():

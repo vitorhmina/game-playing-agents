@@ -7,7 +7,7 @@ from games.game_simulator import GameSimulator
 class Connect4Simulator(GameSimulator):
 
     def __init__(self, players, num_rows: int = 6, num_cols: int = 7):
-        super(Connect4Simulator, self).__init__(players)
+        super().__init__(players)
         """
         the number of rows and cols from the connect4 grid
         """

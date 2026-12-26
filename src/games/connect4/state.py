@@ -1,4 +1,3 @@
-from typing import Optional
 
 from termcolor import colored
 
@@ -40,7 +39,7 @@ class Connect4State(State):
         self.__acting_player = 0
 
         """
-        determine if a winner was found already 
+        determine if a winner was found already
         """
         self.__has_winner = False
 
@@ -139,7 +138,7 @@ class Connect4State(State):
         print("")
 
     def __display_separator(self):
-        for col in range(0, self.__num_cols):
+        for _col in range(0, self.__num_cols):
             print("--", end="")
         print("-")
 

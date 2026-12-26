@@ -233,7 +233,7 @@ class CFRTrainer:
             return self.walk(children[choice], player, buckets, winner)
 
         values = [self.walk(child, player, buckets, winner) for child in children]
-        node_value = sum(p * v for p, v in zip(strategy, values))
+        node_value = sum(p * v for p, v in zip(strategy, values, strict=True))
         regrets = self.regrets.setdefault(key, [0.0] * n)
         for a in range(n):
             # regret matching+: never let a regret go below zero
@@ -308,7 +308,7 @@ def _train_round(regrets, strategy_sum, iterations, seed):
         out = {}
         for key, values in new.items():
             before = old.get(key)
-            diff = values if before is None else [a - b for a, b in zip(values, before)]
+            diff = values if before is None else [a - b for a, b in zip(values, before, strict=True)]
             if any(diff):
                 out[key] = diff
         return out

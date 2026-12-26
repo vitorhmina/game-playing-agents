@@ -1,8 +1,9 @@
+from random import choice
+
 from games.hlpoker.player import HLPokerPlayer
 from games.hlpoker.round import Round
 from games.hlpoker.state import HLPokerState
 from games.state import State
-from random import choice
 
 
 class RandomHLPokerPlayer(HLPokerPlayer):

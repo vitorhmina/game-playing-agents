@@ -1,7 +1,6 @@
 import importlib
-import os
 import pkgutil
-from inspect import isclass, getfile, getmodule
+from inspect import getfile, getmodule, isclass
 from pathlib import Path
 
 from games.connect4.simulator import Connect4Simulator
@@ -32,7 +31,8 @@ def __get_player_types(base_class):
         raise ValueError(f"No 'players' subfolder found in {base_class_dir}")
 
     # Recursively walk through the players directory and import modules
-    for importer, modname, ispkg in pkgutil.walk_packages(path=[str(players_dir)], prefix=base_module_name + '.players.'):
+    prefix = base_module_name + '.players.'
+    for _importer, modname, _ispkg in pkgutil.walk_packages(path=[str(players_dir)], prefix=prefix):
         try:
             module = importlib.import_module(modname)
             for attribute_name in dir(module):
