@@ -25,7 +25,7 @@ Sleep 4s
 
 Type "clear"
 Enter
-Type "python main.py --game hlpoker --num-iterations 200 --seed 1 --player CFR CFRHLPokerPlayer \"
+Type "python main.py --game hlpoker --num-iterations 300 --seed 1 --jobs 6 --player CFR CFRHLPokerPlayer \"
 Enter
 Type "    --player Equity EquityHLPokerPlayer --player Strength HandStrengthHLPokerPlayer --player Random RandomHLPokerPlayer"
 Enter
