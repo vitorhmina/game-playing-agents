@@ -3,6 +3,8 @@
 Agents that play Connect 4, two-player Minesweeper and heads-up Limit Hold'em, and a small
 Python engine that runs round-robin tournaments between them.
 
+**[Play Connect 4 against Minimax in your browser](https://vitorhmina.github.io/game-playing-agents/)**
+
 ![Minimax playing MCTS at Connect 4, then a poker tournament](docs/demo.gif)
 
 The engine started as the base code for the Artificial Intelligence course at IPVC, where I
@@ -123,6 +125,9 @@ Or with Docker: `docker compose run --rm agents --game hlpoker --player CFR CFRH
 | `--watch` | Shows the board after every move. |
 | `--jobs` | Pairings to play at the same time, each in its own process. Results are the same as with one. |
 
+The browser page in `web/` runs the same Python code with [Pyodide](https://pyodide.org). To
+open it locally: `bash web/build.sh`, then `python -m http.server -d _site`.
+
 To train again, from `src/`:
 
 ```
@@ -148,6 +153,7 @@ src/
     connect4/            game state, bitboard, weight tuning experiment, players/
     minesweeper/         game state and players/
     hlpoker/             game state, CFR and Q-learning trainers, exploitability, trained data in data/, players/
+web/                     browser page to play against Minimax
 tests/                   pytest suite
 docs/demo.tape           script that records the demo clip
 ```

@@ -9,3 +9,6 @@ Thumbs.db
 
 # output of the weight tuning experiment
 src/games/connect4/data/
+
+# built browser page
+_site/

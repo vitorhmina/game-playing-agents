@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Play Connect 4 against Minimax</title>
+    <meta name="description" content="Play Connect 4 in your browser against a Minimax agent written in Python." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d9483b'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Connect 4 against Minimax</h1>
+        <p id="status" role="status">Loading Python, a few seconds the first time…</p>
+      </header>
+
+      <div id="board" class="board" role="group" aria-label="Connect 4 board"></div>
+
+      <form id="options">
+        <label>
+          First move
+          <select id="first">
+            <option value="0">You</option>
+            <option value="1">Minimax</option>
+          </select>
+        </label>
+        <label>
+          Thinking time
+          <select id="seconds">
+            <option value="0.1">0.1 s</option>
+            <option value="1" selected>1 s</option>
+            <option value="3">3 s</option>
+          </select>
+        </label>
+        <button id="new" disabled>New game</button>
+      </form>
+
+      <p id="searched" class="note">&nbsp;</p>
+      <p class="note">
+        This is the project's own Python code, running in your browser with
+        <a href="https://pyodide.org">Pyodide</a>. Minimax searches with alpha-beta pruning on
+        bitboards, one move deeper at a time, until its time runs out.
+        <a href="https://github.com/vitorhmina/game-playing-agents">See the code on GitHub</a>.
+      </p>
+    </main>
+  </body>
+</html>
