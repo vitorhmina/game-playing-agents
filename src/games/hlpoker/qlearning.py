@@ -34,7 +34,7 @@ def train(hands, seed=1, block=500, report=None):
     # computed the same way and with the same seed as the CFR buckets, so both see the same hands
     abstraction = Abstraction.compute(rng=random.Random(seed))
     learner = QLearningHLPokerPlayer("Q", learning=True, abstraction=abstraction)
-    classes, weights = zip(*OPPONENTS)
+    classes, weights = zip(*OPPONENTS, strict=True)
 
     played = 0
     while played < hands:
