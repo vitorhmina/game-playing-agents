@@ -8,8 +8,9 @@ Cloning the engine state for every node of a search is far too slow, this is jus
 """
 from games.connect4.state import Connect4State
 
-# value of an open window by how many of its 4 cells are taken (4 is a win, handled by the search)
-WINDOW_WEIGHTS = (0, 1, 4, 16, 0)
+# hand-picked evaluation weights: an open window with 1, 2 or 3 stones, and a stone in the
+# centre column (a full window is a win, which the search handles itself)
+DEFAULT_WEIGHTS = (1, 4, 16, 2)
 
 
 class Bitboard:
@@ -65,21 +66,22 @@ class Bitboard:
     def is_full(self, mask):
         return all(mask & t for t in self.top)
 
-    def evaluate(self, position, mask):
+    def evaluate(self, position, mask, weights=DEFAULT_WEIGHTS):
         """Score for the player to move: open windows of 4 with 2 or 3 of their stones, minus the opponent's."""
         opponent = position ^ mask
+        window_weights = (0, weights[0], weights[1], weights[2], 0)
         score = 0
         for w in self.windows:
             mine = w & position
             theirs = w & opponent
             # a window with stones of both players can never become a line, so it scores nothing
             if mine and not theirs:
-                score += WINDOW_WEIGHTS[mine.bit_count()]
+                score += window_weights[mine.bit_count()]
             elif theirs and not mine:
-                score -= WINDOW_WEIGHTS[theirs.bit_count()]
+                score -= window_weights[theirs.bit_count()]
         # stones in the centre column take part in more lines
         centre = self.column[self.cols // 2]
-        score += 2 * ((position & centre).bit_count() - (opponent & centre).bit_count())
+        score += weights[3] * ((position & centre).bit_count() - (opponent & centre).bit_count())
         return score
 
     def __all_windows(self):
