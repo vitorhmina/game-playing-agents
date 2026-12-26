@@ -6,8 +6,9 @@ Python engine that runs round-robin tournaments between them.
 ![Minimax playing MCTS at Connect 4, then a poker tournament](docs/demo.gif)
 
 The engine started as the base code for the Artificial Intelligence course at IPVC, where I
-wrote the first versions of the agents. I later rewrote them, added a CFR poker player and
-fixed the engine so tournaments always finish and can be repeated with a seed.
+wrote the first versions of the agents. I later rewrote them, added CFR and Q-learning poker
+players and a genetic algorithm that tunes the Connect 4 evaluation, and fixed the engine so
+tournaments always finish and can be repeated with a seed.
 
 ## Agents
 
@@ -16,11 +17,13 @@ fixed the engine so tournaments always finish and can be repeated with a seed.
 | Connect 4 | Minimax | Negamax with alpha-beta pruning on bitboards, a transposition table and iterative deepening, 0.5 s per move. |
 | | MCTS | Monte Carlo Tree Search (UCT) with playouts that take wins and block losses. |
 | | Heuristic | One move ahead: win, block, otherwise the best evaluation. |
+| | Tuned | Minimax with evaluation weights tuned by a genetic algorithm. |
 | Minesweeper | Probability | Exact probability of a mine in every hidden cell, from all the numbers on the board and the mines left, solved by backtracking. |
 | | PlaySafe | Looks at one number at a time. |
 | Poker | CFR | A strategy learned offline with Monte Carlo Counterfactual Regret Minimization on an abstracted game (hands grouped into equity buckets). |
 | | Equity | Monte Carlo equity against random hands compared with the pot odds, adjusted for how often the opponent raises. |
 | | Strength | Rule-based, by hand category. |
+| | Q-learning | Tabular Q-learning on a coarse state (round, equity bucket, raises so far, facing a bet), trained against the other agents. |
 
 The other players (random, greedy, always call and so on) are the course's baselines.
 
@@ -32,6 +35,18 @@ CFR was trained for 1,000,000 iterations, about an hour and a half on one core; 
 trains in parallel and is about three times faster with 11 workers. The trainer is checked on
 Kuhn poker, a small game whose solution is known, and converges to its exact value of −1/18
 per hand for the first player.
+
+The Q-learning player was trained for 200,000 hands against a mix of the other poker agents,
+weighted towards the stronger ones. Its table has only 200 states, which is enough to beat
+the fixed baselines but not to keep up with the real players.
+
+The genetic algorithm evolves the four Connect 4 evaluation weights: 24 weight sets for 20
+generations, each scored on depth-5 games from 30 random openings against the default
+weights, with new openings every generation so the population can't memorise them. On 60
+openings it never saw, the best set scored 0.475 against the defaults, and in full 0.5 s games
+it lost 8–51–41 to the default Minimax. Weights tuned at a shallow fixed depth don't carry
+over to the deeper search, where the evaluation matters less, so the hand-picked weights stay
+the default.
 
 ## Results
 
@@ -68,6 +83,10 @@ raising; an equilibrium strategy like CFR's is built not to be exploited, not to
 Elo isn't shown for poker because it counts hands won, and always raising wins the most hands
 while losing chips to every real player.
 
+In a separate run with the same settings, Q-learning won +1.11 chips per hand against Random,
++0.45 against Fold, +0.14 against Raise and +0.03 against Call, and lost 0.11 to Strength,
+0.23 to Equity and 0.17 to CFR.
+
 ## Running it
 
 ```
@@ -88,7 +107,13 @@ Or with Docker: `docker compose run --rm agents --game hlpoker --player CFR CFRH
 | `--watch` | Shows the board after every move. |
 | `--jobs` | Pairings to play at the same time, each in its own process. Results are the same as with one. |
 
-To train the CFR strategy again: `python -m games.hlpoker.cfr --iterations 1000000 --workers 11` from `src/`.
+To train again, from `src/`:
+
+```
+python -m games.hlpoker.cfr --iterations 1000000 --workers 11
+python -m games.hlpoker.qlearning --hands 200000
+python -m games.connect4.tuning --workers 10
+```
 
 ## Repo structure
 
@@ -98,9 +123,9 @@ src/
   constants.py           registered games; players are found automatically
   games/
     game_simulator.py    game loop, seat swapping, move timing
-    connect4/            game state, bitboard and players/
+    connect4/            game state, bitboard, weight tuning, tuned weights in data/, players/
     minesweeper/         game state and players/
-    hlpoker/             game state, CFR trainer, trained strategy in data/, players/
+    hlpoker/             game state, CFR and Q-learning trainers, trained data in data/, players/
 tests/                   pytest suite
 docs/demo.tape           script that records the demo clip
 ```
