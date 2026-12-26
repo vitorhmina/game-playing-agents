@@ -169,6 +169,10 @@ class HLPokerState(State):
     def get_current_round(self):
         return self.__round
 
+    def get_raise_count(self):
+        # raises in the current round; before the flop the big blind counts as one
+        return self.__raise_count
+
     def get_spent(self, pos):
         return self.__bets[pos]
 
