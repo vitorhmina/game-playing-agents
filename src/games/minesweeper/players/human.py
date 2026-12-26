@@ -38,7 +38,7 @@ class HumanMinesweeperPlayer(MinesweeperPlayer):
     def event_end_game(self, final_state: MinesweeperState):
         final_state.display()
         [color, char] = self.get_color()
-        if self.__last_result == MinesweeperResult.LOOSE.value:
+        if self.__last_result == MinesweeperResult.LOSE.value:
             print(colored(f">{self.get_name()} ({char}) > I lost!", color))
         else:
             print(colored(f">{self.get_name()} ({char}) > I won!", color))

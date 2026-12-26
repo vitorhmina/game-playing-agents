@@ -56,11 +56,6 @@ class MinesweeperState(State):
                     count += 1
         return count
 
-    def get_result(self, player):
-        if not self.__has_winner:
-            return None
-        return MinesweeperResult.WIN if self.__mines_hit[player] < self.__mines_hit[1 - player] else MinesweeperResult.LOSE
-
     def get_num_players(self):
         return 2
 
@@ -80,10 +75,10 @@ class MinesweeperState(State):
     def validate_action(self, action: MinesweeperAction) -> bool:
         row, col = action.get_row(), action.get_col()
 
-        if row >= self.__num_rows:
+        if row < 0 or row >= self.__num_rows:
             return False
 
-        if col >= self.__num_cols:
+        if col < 0 or col >= self.__num_cols:
             return False
 
         if self.__grid[row][col] != MinesweeperState.EMPTY_CELL:
@@ -151,10 +146,16 @@ class MinesweeperState(State):
         return cloned_state
 
     def get_result(self, pos):
-        return MinesweeperResult.WIN.value if self.__mines_hit[pos] < self.__mines_hit[1 - pos] else MinesweeperResult.LOOSE.value
+        return MinesweeperResult.WIN.value if self.__mines_hit[pos] < self.__mines_hit[1 - pos] else MinesweeperResult.LOSE.value
 
     def get_num_rows(self):
         return self.__num_rows
+
+    def get_num_mines(self):
+        return self.__num_mines
+
+    def get_mines_hit(self, pos):
+        return self.__mines_hit[pos]
 
     def get_num_cols(self):
         return self.__num_cols

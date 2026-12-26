@@ -39,8 +39,9 @@ def __get_player_types(base_class):
                 attribute = getattr(module, attribute_name)
                 if isclass(attribute) and issubclass(attribute, base_class) and attribute is not base_class:
                     subclasses.append(attribute)
-        except ImportError:
-            continue  # Skip modules that can't be imported
+        except ImportError as e:
+            # skip the module but say why, otherwise a missing package just makes the player disappear
+            print(f"warning: could not load {modname}: {e}")
 
     return subclasses
 

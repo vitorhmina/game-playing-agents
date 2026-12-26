@@ -53,7 +53,7 @@ class MinimaxConnect4Player(Connect4Player):
             result = state.get_result(self.get_current_pos())
             if result == Connect4Result.WIN.value:
                 return 1000
-            elif result == Connect4Result.LOOSE.value:
+            elif result == Connect4Result.LOSE.value:
                 return -1000
             else:
                 return 0
