@@ -5,7 +5,9 @@ A genome is the four weights of Bitboard.evaluate: the value of an open window w
 3 stones, and of a stone in the centre column. Its fitness is the score of a fixed-depth
 minimax using those weights against the same search using the hand-picked weights, over a
 set of random openings played from both seats. Fixed depth keeps the games deterministic, so
-the openings are the only source of variety and every genome is measured on the same games.
+the openings are the only source of variety. They are drawn again every generation: with a
+fixed set the first version learned to win those particular openings (0.65 on them, 0.5 on
+new ones), so a genome now only stays on top by playing well in general.
 
 Each generation keeps the best genomes, and fills the rest with children of parents picked
 by tournament selection, mixing the parents' weights and adding a little noise. The best
@@ -67,9 +69,8 @@ def fitness(genome, openings, depth, reference=DEFAULT_WEIGHTS):
     return score / (2 * len(openings))
 
 
-def evolve(population=24, generations=20, openings=20, depth=5, workers=8, seed=1, report=None):
+def evolve(population=24, generations=20, openings=30, depth=5, workers=10, seed=1, report=None):
     rng = random.Random(seed)
-    train_openings = random_openings(openings, 4, rng)
 
     def random_genome():
         return tuple(round(rng.uniform(0, 20), 2) for _ in range(4))
@@ -86,6 +87,8 @@ def evolve(population=24, generations=20, openings=20, depth=5, workers=8, seed=
     history = []
     with ProcessPoolExecutor(workers) as pool:
         for generation in range(generations):
+            # every genome of a generation plays the same openings, so their scores compare fairly
+            train_openings = random_openings(openings, 4, rng)
             scores = list(pool.map(fitness, genomes, [train_openings] * len(genomes), [depth] * len(genomes)))
             ranked = sorted(zip(scores, genomes), reverse=True)
             history.append((generation, ranked[0][0], sum(scores) / len(scores), ranked[0][1]))
@@ -100,7 +103,7 @@ def evolve(population=24, generations=20, openings=20, depth=5, workers=8, seed=
             genomes = elite + [child(pick(), pick()) for _ in range(population - len(elite))]
 
         best = ranked[0][1]
-        test_openings = random_openings(openings * 2, 4, random.Random(seed + 1000))
+        test_openings = random_openings(60, 4, random.Random(seed + 1000))
         held_out = pool.submit(fitness, best, test_openings, depth).result()
     return best, held_out, history
 
@@ -109,9 +112,9 @@ def main():
     parser = argparse.ArgumentParser(description="Tune the Connect 4 evaluation weights with a genetic algorithm.")
     parser.add_argument("--population", type=int, default=24)
     parser.add_argument("--generations", type=int, default=20)
-    parser.add_argument("--openings", type=int, default=20)
+    parser.add_argument("--openings", type=int, default=30)
     parser.add_argument("--depth", type=int, default=5)
-    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
