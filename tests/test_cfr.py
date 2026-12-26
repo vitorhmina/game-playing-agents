@@ -95,3 +95,17 @@ def test_abstraction_orders_hands():
     assert abstraction.bucket((48, 49), ()) == 9
     assert abstraction.bucket((20, 1), ()) <= 1
     assert preflop_class((48, 44)) == "12-11-s"
+
+
+def test_trained_player_plays_legal_hands():
+    from games.hlpoker.players.cfr import CFRHLPokerPlayer
+    from games.hlpoker.players.random import RandomHLPokerPlayer
+    from games.hlpoker.simulator import HLPokerSimulator
+    random.seed(6)
+    simulator = HLPokerSimulator([CFRHLPokerPlayer("cfr"), RandomHLPokerPlayer("r")])
+    for _ in range(100):
+        simulator.run_simulation()
+        simulator.change_player_positions()
+    assert simulator.get_move_stats()["cfr"]["replaced"] == 0
+    # even over 100 hands the trained strategy should be well ahead of random play
+    assert sum(r["cfr"] for r in simulator.get_results()) > 0
