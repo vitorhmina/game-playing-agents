@@ -1,3 +1,5 @@
+import random
+import time
 from abc import ABC, abstractmethod
 
 from games.player import Player
@@ -5,6 +7,10 @@ from games.state import State
 
 
 class GameSimulator(ABC):
+
+    # after this many illegal actions in a row the simulator plays a random legal one instead,
+    # otherwise a buggy player would hang the whole tournament
+    MAX_INVALID_ACTIONS = 10
 
     def __init__(self, players: list):
         # only allow list of players
@@ -24,6 +30,12 @@ class GameSimulator(ABC):
 
         # the results of all games between all players
         self.__results = []
+
+        # moves slower than this (in seconds) are replaced by a random legal move
+        self.__move_time_limit = None
+
+        # per player: time spent choosing moves, number of moves and how many were replaced
+        self.__move_stats = {name: {'time': 0.0, 'moves': 0, 'replaced': 0} for name in names}
 
     """
     Adapted from https://www.geeksforgeeks.org/heaps-algorithm-for-generating-permutations/
@@ -101,10 +113,6 @@ class GameSimulator(ABC):
     def on_state_update(self, state):
         pass
 
-
-    def get_player_positions(self):
-        return self.__permutations[self.__current_permutation]
-
     """
     runs the simulation
     """
@@ -122,12 +130,7 @@ class GameSimulator(ABC):
             selected_action = None
             pos = state.get_acting_player()
 
-            # obtain a valid action
-            while True:
-                selected_action = players[pos].get_action(state.clone())
-                if state.validate_action(selected_action):
-                    break
-
+            selected_action = self.__ask_action(players[pos], state)
             state.play(selected_action)
 
             # notify players of the action
@@ -154,6 +157,31 @@ class GameSimulator(ABC):
 
         # handler to run after a game ends
         self.on_end_game(state)
+
+    def __ask_action(self, player, state):
+        stats = self.__move_stats[player.get_name()]
+        for _ in range(GameSimulator.MAX_INVALID_ACTIONS):
+            start = time.perf_counter()
+            action = player.get_action(state.clone())
+            elapsed = time.perf_counter() - start
+
+            stats['time'] += elapsed
+            stats['moves'] += 1
+
+            if self.__move_time_limit is not None and elapsed > self.__move_time_limit:
+                break
+            if state.validate_action(action):
+                return action
+
+        stats['replaced'] += 1
+        return random.choice(list(state.get_possible_actions()))
+
+    def set_move_time_limit(self, seconds):
+        self.__move_time_limit = seconds
+
+    # returns time and replaced-move counts for each player name
+    def get_move_stats(self):
+        return self.__move_stats
 
     # prints the stats for all players
     def print_stats(self):

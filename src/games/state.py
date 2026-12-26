@@ -65,6 +65,12 @@ class State(ABC):
         pass
 
     """
+    Returns the actions the acting player can take in this state
+    """
+    def get_possible_actions(self):
+        raise NotImplementedError
+
+    """
     Retrieves the game result for a player in a given position
     :param pos: position of the player in the game [0, num_players[
     """
