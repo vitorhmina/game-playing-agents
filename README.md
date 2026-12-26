@@ -82,6 +82,23 @@ raising; an equilibrium strategy like CFR's is built not to be exploited, not to
 Elo isn't shown for poker because it counts hands won, and always raising wins the most hands
 while losing chips to every real player.
 
+**How exploitable is CFR?** Beating the other agents doesn't show how close the strategy is to
+an equilibrium, so `exploitability.py` computes a best response: the strategy that wins the
+most against it, knowing it completely. In a perfect equilibrium it would win nothing on
+average over both seats.
+
+| Strategy | Chips per hand the best response wins |
+| --- | --- |
+| **CFR** | 0.08 to 0.13 |
+| Always call | 0.69 to 0.70 |
+| Random | 2.65 |
+
+This is in the abstracted game, on 1,000,000 random deals. The best response picks its actions
+on half of them, where it wins the higher number partly by luck, and is then scored on the
+other half, which gives the lower one. An opponent that uses its exact cards instead of
+equity buckets could win more. The calculation is checked on Kuhn poker, where it gives 0 for
+an exact equilibrium.
+
 In a separate run with the same settings, Q-learning won +1.11 chips per hand against Random,
 +0.45 against Fold, +0.14 against Raise and +0.03 against Call, and lost 0.11 to Strength,
 0.23 to Equity and 0.17 to CFR.
@@ -114,6 +131,12 @@ python -m games.hlpoker.qlearning --hands 200000
 python -m games.connect4.tuning --workers 10
 ```
 
+To measure the CFR strategy again, which takes about 20 minutes:
+
+```
+python -m games.hlpoker.exploitability --workers 8
+```
+
 ## Repo structure
 
 ```
@@ -124,7 +147,7 @@ src/
     game_simulator.py    game loop, seat swapping, move timing
     connect4/            game state, bitboard, weight tuning experiment, players/
     minesweeper/         game state and players/
-    hlpoker/             game state, CFR and Q-learning trainers, trained data in data/, players/
+    hlpoker/             game state, CFR and Q-learning trainers, exploitability, trained data in data/, players/
 tests/                   pytest suite
 docs/demo.tape           script that records the demo clip
 ```
@@ -136,4 +159,4 @@ and implements `get_action(state)`; it can then be used by its class name.
 
 `pip install -r requirements-dev.txt` and `pytest`. They cover the engine, check the search
 players take wins and block losses, solve known Minesweeper patterns, compare poker equities
-with known values and check CFR against Kuhn poker. They run on every push with GitHub Actions.
+with known values and check CFR and the best response against Kuhn poker. They run on every push with GitHub Actions.

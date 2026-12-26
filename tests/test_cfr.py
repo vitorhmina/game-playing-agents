@@ -1,9 +1,11 @@
 import itertools
 import random
 
+import numpy as np
 import pytest
 
 from games.hlpoker.cfr import Abstraction, BettingTree, CFRTrainer, equity, preflop_class
+from games.hlpoker.exploitability import BestResponse, summary
 
 
 class KuhnTree:
@@ -70,6 +72,35 @@ def test_cfr_solves_kuhn_poker():
     # with the best card, the second player always calls a bet; with the worst it always folds
     assert strategy["2|r"][1] == pytest.approx(1, abs=0.02)
     assert strategy["0|r"][0] == pytest.approx(1, abs=0.02)
+
+
+def kuhn_exploitability(strategy):
+    # all six deals, twice: once to learn from and once to score
+    deals = list(itertools.permutations(range(3), 2)) * 2
+    buckets = np.array(deals).reshape(-1, 2, 1)
+    winner = np.array([0 if a > b else 1 for a, b in deals])
+    learn = np.arange(len(deals)) < 6
+    response = BestResponse(KuhnTree(), strategy, buckets, winner, learn, num_buckets=3)
+    learned, held_out, _ = summary(response.values(0), response.values(1), learn)
+    assert learned == pytest.approx(held_out)
+    return held_out
+
+
+def test_best_response_on_kuhn_poker():
+    tree = KuhnTree()
+    spots = [(b, tree.history[n]) for n in range(len(tree.player)) if tree.player[n] >= 0 for b in range(3)]
+    # known value for playing at random: 11/12 over the two seats together
+    assert kuhn_exploitability({f"{b}|{h}": [0.5, 0.5] for b, h in spots}) == pytest.approx(11 / 24)
+
+    # an exact equilibrium: the first player never bets, and calls with the middle card a third of the time
+    call = {0: 0, 1: 1 / 3, 2: 1}
+    equilibrium = {}
+    for b in range(3):
+        equilibrium[f"{b}|"] = [1, 0]
+        equilibrium[f"{b}|cr"] = [1 - call[b], call[b]]
+        equilibrium[f"{b}|r"] = [1 - call[b], call[b]]
+        equilibrium[f"{b}|c"] = [[2 / 3, 1 / 3], [1, 0], [0, 1]][b]
+    assert kuhn_exploitability(equilibrium) == pytest.approx(0, abs=1e-6)
 
 
 def test_betting_tree_matches_the_engine_rules():
