@@ -1,6 +1,8 @@
 services:
   ai-competition:
-    container_name: ai-competition
-    build: docker/python
+    build: .
+    # mount the source so new players are picked up without rebuilding the image
     volumes:
       - ./src:/app
+    stdin_open: true
+    tty: true
