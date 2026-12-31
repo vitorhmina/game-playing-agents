@@ -1,6 +1,5 @@
-from random import randint, choice
+from random import choice
 
-from games.connect4.action import Connect4Action
 from games.connect4.player import Connect4Player
 from games.connect4.state import Connect4State
 from games.state import State

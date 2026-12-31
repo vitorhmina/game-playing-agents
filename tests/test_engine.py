@@ -1,6 +1,8 @@
 import random
 import time
 
+import pytest
+
 from games.connect4.action import Connect4Action
 from games.connect4.player import Connect4Player
 from games.connect4.simulator import Connect4Simulator
@@ -86,3 +88,23 @@ def test_poker_is_zero_sum():
         simulator.run_simulation()
     for result in simulator.get_results():
         assert result["x"] + result["y"] == 0
+
+
+def test_elo_ratings_follow_the_results():
+    from main import elo_ratings
+    games = [("a", "b", 1.0)] * 30 + [("a", "b", 0.0)] * 10 + [("b", "c", 0.5)] * 20
+    ratings = elo_ratings(["a", "b", "c"], games)
+    assert ratings["a"] > ratings["b"]
+    # b and c only drew, so they end up level
+    assert abs(ratings["b"] - ratings["c"]) < 60
+    assert sum(ratings.values()) / 3 == pytest.approx(1500)
+
+
+def test_parallel_and_serial_tournaments_match():
+    from games.connect4.players.greedy import GreedyConnect4Player
+    from games.connect4.players.random import RandomConnect4Player
+    players = [RandomConnect4Player("r"), GreedyConnect4Player("g"), LeftmostPlayer("l")]
+    serial = run_tournament(Connect4Simulator, players, 10, True, None, jobs=1, seed=5)
+    parallel = run_tournament(Connect4Simulator, players, 10, True, None, jobs=2, seed=5)
+    for name in serial:
+        assert serial[name]["score"] == parallel[name]["score"]

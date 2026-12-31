@@ -1,13 +1,11 @@
 from random import shuffle
 
-from termcolor import cprint
-
 from games.game_simulator import GameSimulator
 from games.hlpoker.action import HLPokerAction
-from games.hlpoker.card import Card, Suit, Rank
+from games.hlpoker.card import Card, Rank, Suit
+from games.hlpoker.player import HLPokerPlayer
 from games.hlpoker.round import Round
 from games.hlpoker.state import HLPokerState
-from games.hlpoker.player import HLPokerPlayer
 
 
 class HLPokerSimulator(GameSimulator):

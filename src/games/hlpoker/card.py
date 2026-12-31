@@ -1,6 +1,5 @@
 from enum import Enum
 
-from enum import Enum
 
 class Rank(Enum):
     Two = 2

@@ -32,7 +32,8 @@ class MinesweeperState(State):
         the grid
         """
         self.__grid = [[MinesweeperState.EMPTY_CELL for _i in range(self.__num_cols)] for _j in range(self.__num_rows)]
-        self.__grid_players = [[MinesweeperState.EMPTY_CELL for _i in range(self.__num_cols)] for _j in range(self.__num_rows)]
+        self.__grid_players = [[MinesweeperState.EMPTY_CELL for _i in range(self.__num_cols)]
+                               for _j in range(self.__num_rows)]
         self.__mines = self.__place_mines()
         self.__acting_player = 0
         self.__mines_hit = [0, 0]
@@ -92,7 +93,9 @@ class MinesweeperState(State):
 
         if cell_value != MinesweeperState.EMPTY_CELL:
             color = 'red' if self.__grid_players[row][col] == 0 else 'blue'
-            char = ('●' if color == 'red' else '◍') if self.__grid[row][col] == MinesweeperState.MINE_CELL else self.__grid[row][col]
+            char = self.__grid[row][col]
+            if char == MinesweeperState.MINE_CELL:
+                char = '●' if color == 'red' else '◍'
             print(colored(char, color), end="")
         else:
             print(' ', end="")
@@ -105,7 +108,7 @@ class MinesweeperState(State):
         print("")
 
     def __display_separator(self):
-        for col in range(0, self.__num_cols):
+        for _col in range(0, self.__num_cols):
             print("--", end="")
         print("-")
 
@@ -146,7 +149,8 @@ class MinesweeperState(State):
         return cloned_state
 
     def get_result(self, pos):
-        return MinesweeperResult.WIN.value if self.__mines_hit[pos] < self.__mines_hit[1 - pos] else MinesweeperResult.LOSE.value
+        won = self.__mines_hit[pos] < self.__mines_hit[1 - pos]
+        return MinesweeperResult.WIN.value if won else MinesweeperResult.LOSE.value
 
     def get_num_rows(self):
         return self.__num_rows

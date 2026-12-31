@@ -27,7 +27,7 @@ class HumanMinesweeperPlayer(MinesweeperPlayer):
                             prompt_color))
                 row, col = map(int, input_str.split())
                 return MinesweeperAction(row, col)
-            except Exception:
+            except ValueError:
                 print("Invalid input. Please enter row and column numbers separated by a space.")
                 continue
 

@@ -34,6 +34,9 @@ class GameSimulator(ABC):
         # moves slower than this (in seconds) are replaced by a random legal move
         self.__move_time_limit = None
 
+        # when set, the board is redrawn after every move with this pause (in seconds)
+        self.__watch_delay = None
+
         # per player: time spent choosing moves, number of moves and how many were replaced
         self.__move_stats = {name: {'time': 0.0, 'moves': 0, 'replaced': 0} for name in names}
 
@@ -64,7 +67,7 @@ class GameSimulator(ABC):
         - iteration 1: a,b
         - iteration 2, b,a
         - iteration 3, a,b (back to the initial configuration)
-    
+
     Example for 3 players [x,y,z]
         - iteration 1: x,y,z
         - iteration 2: y,x,z
@@ -133,6 +136,12 @@ class GameSimulator(ABC):
             selected_action = self.__ask_action(players[pos], state)
             state.play(selected_action)
 
+            if self.__watch_delay is not None:
+                # clear the terminal so the board redraws in place
+                print("\033[H\033[2J", end="")
+                state.display()
+                time.sleep(self.__watch_delay)
+
             # notify players of the action
             for player in players:
                 player.event_action(pos, selected_action, state.clone())
@@ -179,6 +188,9 @@ class GameSimulator(ABC):
     def set_move_time_limit(self, seconds):
         self.__move_time_limit = seconds
 
+    def set_watch(self, delay):
+        self.__watch_delay = delay
+
     # returns time and replaced-move counts for each player name
     def get_move_stats(self):
         return self.__move_stats
@@ -188,7 +200,8 @@ class GameSimulator(ABC):
         scores = self.get_global_score()
         for player in self.__permutations[0]:
             name = player.get_name()
-            print(f"Player {name} | Total score: {scores[name]}$ | Avg. score per game: {scores[name] / len(self.__results)}$")
+            average = scores[name] / len(self.__results)
+            print(f"Player {name} | Total score: {scores[name]}$ | Avg. score per game: {average}$")
 
     # returns the list of players
     def get_players(self):

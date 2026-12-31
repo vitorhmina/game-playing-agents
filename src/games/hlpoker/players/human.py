@@ -34,7 +34,7 @@ class HumanHLPokerPlayer(HLPokerPlayer):
     def event_end_game(self, final_state: State):
         opp_cards = self.get_opponent_cards()
         print(f">{self.get_name()}: My opponent cards were ", end="")
-        if not opp_cards[0] is None and not opp_cards[1] is None:
+        if opp_cards[0] is not None and opp_cards[1] is not None:
             HLPokerPlayer.print_colored_cards(self.get_opponent_cards())
         print("--- End game ---")
 
@@ -45,5 +45,6 @@ class HumanHLPokerPlayer(HLPokerPlayer):
     def event_new_round(self, round: Round):
         if round.value > Round.Preflop.value:
             #!WARN: Lower score is better
-            print(f">{self.get_name()}: My current hand score in {round} round is {HLPokerState.evaluate_hand(self.get_private_cards() + self.get_board_cards())}")
+            score = HLPokerState.evaluate_hand(self.get_private_cards() + self.get_board_cards())
+            print(f">{self.get_name()}: My current hand score in {round} round is {score}")
 

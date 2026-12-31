@@ -1,5 +1,5 @@
 services:
-  ai-competition:
+  agents:
     build: .
     # mount the source so new players are picked up without rebuilding the image
     volumes:
