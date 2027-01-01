@@ -1,7 +1,7 @@
 import time
 
 from games.connect4.action import Connect4Action
-from games.connect4.bitboard import Bitboard
+from games.connect4.bitboard import DEFAULT_WEIGHTS, Bitboard
 from games.connect4.player import Connect4Player
 from games.connect4.state import Connect4State
 from games.state import State
@@ -21,10 +21,11 @@ class MinimaxConnect4Player(Connect4Player):
     and makes the pruning much more effective.
     """
 
-    def __init__(self, name, time_budget=0.5, max_depth=42):
+    def __init__(self, name, time_budget=0.5, max_depth=42, weights=DEFAULT_WEIGHTS):
         super().__init__(name)
         self.time_budget = time_budget
         self.max_depth = max_depth
+        self.weights = weights
         self.board = None
         self.table = {}
         self.deadline = 0
@@ -83,7 +84,7 @@ class MinimaxConnect4Player(Connect4Player):
         if board.is_full(mask):
             return 0
         if depth == 0:
-            return board.evaluate(position, mask)
+            return board.evaluate(position, mask, self.weights)
 
         key = (position, mask)
         entry = self.table.get(key)
